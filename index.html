@@ -46,7 +46,7 @@ button{ font:inherit; color:inherit; cursor:pointer; touch-action:manipulation; 
 
 .vue{
   max-width:520px; margin:0 auto;
-  padding: calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 110px);
+  padding: calc(env(safe-area-inset-top) + 12px) 18px calc(env(safe-area-inset-bottom) + 110px);
 }
 h1{ font-size:21px; font-weight:700; margin:0; letter-spacing:-.01em; }
 h2{ font-size:17px; font-weight:700; margin:34px 0 12px; }
@@ -54,33 +54,34 @@ h2{ font-size:17px; font-weight:700; margin:34px 0 12px; }
 /* ---------- Chrono tétée ---------- */
 .chrono{
   display:grid; place-content:center; justify-items:center; gap:4px;
-  width:min(62vw,236px); aspect-ratio:1; margin:26px auto 0; padding:22px;
+  --cercle: clamp(136px, calc(100dvh - 510px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 224px);
+  width:min(62vw, var(--cercle)); aspect-ratio:1; margin:14px auto 0; padding:16px;
   border:0; border-radius:50%;
   background:var(--tetee); color:var(--sur-tetee);
   text-align:center; transition:transform .15s ease;
 }
 .chrono:active{ transform:scale(.97); }
 .chrono-etat{ font-size:21px; font-weight:700; line-height:1.2; }
-.chrono-temps{ font-size:52px; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:-.02em; line-height:1; }
-.chrono-sous{ font-size:15px; color:var(--brume); }
+.chrono-temps{ font-size:clamp(34px, calc(var(--cercle) * .22), 50px); font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:-.02em; line-height:1; }
+.chrono-sous{ font-size:clamp(13px, calc(var(--cercle) * .07), 15px); color:var(--brume); }
 .chrono.actif{
   background:var(--nuit-2); color:var(--lait); cursor:default;
   box-shadow: inset 0 0 0 6px var(--tetee);
   animation: souffle 4s ease-in-out infinite;
 }
-.chrono.actif .chrono-etat{ font-size:15px; font-weight:600; color:var(--tetee); }
+.chrono.actif .chrono-etat{ font-size:clamp(13px, calc(var(--cercle) * .07), 15px); font-weight:600; color:var(--tetee); }
 .chrono.actif:active{ transform:none; }
 @keyframes souffle{
   50%{ box-shadow: inset 0 0 0 6px var(--tetee), 0 0 0 16px rgba(242,167,160,.10); }
 }
-.dernier-sein{ text-align:center; margin:10px 0 0; color:var(--brume); font-size:15px; }
+.dernier-sein{ text-align:center; margin:8px 0 0; color:var(--brume); font-size:15px; }
 .dernier-sein b{ color:var(--tetee); font-weight:700; }
-.chrono-actions{ display:flex; justify-content:center; gap:12px; margin-top:16px; }
+.chrono-actions{ display:flex; justify-content:center; gap:12px; margin-top:12px; }
 
 /* choix du sein */
-.cote{ display:flex; justify-content:center; gap:10px; margin-top:18px; }
+.cote{ display:flex; justify-content:center; gap:10px; margin-top:14px; }
 .cote button{
-  flex:0 1 136px; min-height:46px; padding:10px 14px; border:0; border-radius:999px;
+  flex:0 1 136px; min-height:44px; padding:10px 14px; border:0; border-radius:999px;
   background:var(--nuit-2); box-shadow: inset 0 0 0 1.5px var(--trait);
   color:var(--brume); font-size:16px; font-weight:700;
 }
@@ -88,12 +89,12 @@ h2{ font-size:17px; font-weight:700; margin:34px 0 12px; }
 dialog .cote{ margin-top:0; justify-content:stretch; }
 dialog .cote button{ flex:1; }
 
-.derniere{ text-align:center; margin:22px 0 0; }
-.derniere strong{ display:block; font-size:19px; font-weight:700; }
+.derniere{ text-align:center; margin:14px 0 0; }
+.derniere strong{ display:block; font-size:18px; font-weight:700; }
 .derniere span{ color:var(--brume); font-size:15px; }
 
 .lien{
-  display:block; margin:10px auto 0; padding:10px 12px;
+  display:block; margin:2px auto 0; padding:8px 12px;
   background:none; border:0; color:var(--tetee);
   font-size:15px; font-weight:600; text-decoration:underline; text-underline-offset:3px;
 }
@@ -110,7 +111,7 @@ dialog .cote button{ flex:1; }
 
 /* ---------- Biberon ---------- */
 .btn-biberon{
-  width:100%; min-height:64px; display:flex; align-items:center; justify-content:center; gap:12px;
+  width:100%; min-height:56px; margin-top:12px; display:flex; align-items:center; justify-content:center; gap:12px;
   padding:12px 16px; background:var(--nuit-2); border:1px solid var(--trait); border-radius:var(--r-m);
   font-size:16px; font-weight:600;
 }
@@ -126,10 +127,10 @@ dialog .cote button{ flex:1; }
 #f-titre:focus{ outline:none; }
 
 /* ---------- Couches ---------- */
-.couches{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.couches{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:10px; }
 .couche{
-  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;
-  min-height:104px; padding:16px 6px 14px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+  min-height:84px; padding:12px 6px 10px;
   background:var(--nuit-2); border:1px solid var(--trait); border-radius:var(--r-m);
   font-size:15px; font-weight:600; transition:background .15s, border-color .15s;
 }
@@ -311,11 +312,9 @@ dialog h2{ margin:0; font-size:19px; }
   <p id="derniere" class="derniere" aria-live="polite"></p>
   <button id="btn-passee" class="lien" type="button">Ajouter une tétée passée</button>
 
-  <h2>Biberon</h2>
   <button id="btn-biberon" class="btn-biberon" type="button"><svg viewBox="0 0 16 26" aria-hidden="true"><ellipse cx="8" cy="3" rx="2.4" ry="2.6" fill="currentColor"/><rect x="3" y="5.2" width="10" height="3" rx="1" fill="currentColor"/><path d="M4 9.2h8V23a2.5 2.5 0 0 1-2.5 2.5h-3A2.5 2.5 0 0 1 4 23z" fill="currentColor"/></svg>Ajouter un biberon</button>
 
-  <h2>Couche</h2>
-  <div class="couches">
+  <div class="couches" role="group" aria-label="Couche">
     <button class="couche" type="button" data-kind="pipi"><span class="pastilles"><i class="p"></i></span>Pipi</button>
     <button class="couche" type="button" data-kind="mixte"><span class="pastilles"><i class="p"></i><i class="c"></i></span>Pipi + caca</button>
     <button class="couche" type="button" data-kind="caca"><span class="pastilles"><i class="c"></i></span>Caca</button>
