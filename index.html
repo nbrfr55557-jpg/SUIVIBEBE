@@ -192,10 +192,6 @@ dialog .cote button{ flex:1; }
 .repart .mini .pastilles{ transform:scale(.8); }
 .detail .btn{ margin-top:16px; width:100%; }
 
-.sauvegarde{ margin-top:40px; padding-top:6px; border-top:1px solid var(--trait); }
-.sauvegarde p{ color:var(--brume); font-size:15px; margin:0 0 14px; }
-.sauvegarde .actions{ display:flex; gap:10px; }
-.sauvegarde .btn{ flex:1; }
 
 /* ---------- Onglets ---------- */
 .onglets{
@@ -312,15 +308,6 @@ dialog h2{ margin:0; font-size:19px; }
 
   <section id="detail" class="detail"></section>
 
-  <section class="sauvegarde">
-    <h2>Sauvegarde</h2>
-    <p id="info-sauv"></p>
-    <div class="actions">
-      <button id="btn-export" class="btn btn-contour" type="button">Exporter</button>
-      <button id="btn-import" class="btn btn-contour" type="button">Importer</button>
-    </div>
-    <input id="fichier-import" type="file" accept="application/json,.json" hidden>
-  </section>
 </main>
 
 <!-- ================= ONGLETS ================= -->
@@ -545,10 +532,6 @@ function majChrono() {
 function renderSuivi() {
   renderCalendrier();
   renderDetail();
-  $('#info-sauv').textContent =
-    'Les données restent sur ce téléphone, rien n’est envoyé en ligne. ' +
-    (etat.entries.length ? plur(etat.entries.length, 'entrée enregistrée', 'entrées enregistrées') + '. ' : '') +
-    'Exporte une sauvegarde de temps en temps.';
 }
 
 function renderCalendrier() {
@@ -789,39 +772,6 @@ $('#f-suppr').addEventListener('click', () => {
   $('#feuille').close();
   renderTout();
   toast('Entrée supprimée', () => { etat.entries.push(copie); sauver(); renderTout(); });
-});
-
-/* ---------- Sauvegarde ---------- */
-$('#btn-export').addEventListener('click', async () => {
-  const contenu = JSON.stringify({ app: 'suivibebe', version: 1, exporte: new Date().toISOString(), entries: etat.entries });
-  const nom = 'suivi-bebe-' + cleJour(Date.now()) + '.json';
-  const fichier = new File([contenu], nom, { type: 'application/json' });
-  if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
-    try { await navigator.share({ files: [fichier], title: 'Sauvegarde suivi bébé' }); return; }
-    catch (e) { if (e.name === 'AbortError') return; }
-  }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(fichier); a.download = nom;
-  document.body.appendChild(a); a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-});
-$('#btn-import').addEventListener('click', () => $('#fichier-import').click());
-$('#fichier-import').addEventListener('change', async (ev) => {
-  const f = ev.target.files[0];
-  ev.target.value = '';
-  if (!f) return;
-  try {
-    const d = JSON.parse(await f.text());
-    const liste = Array.isArray(d) ? d : d.entries;
-    if (!Array.isArray(liste)) throw new Error();
-    const connus = new Set(etat.entries.map((e) => e.id));
-    const nouvelles = liste.filter((e) => valide(e) && !connus.has(e.id));
-    etat.entries.push(...nouvelles);
-    sauver(); renderTout();
-    toast(nouvelles.length ? plur(nouvelles.length, 'entrée importée', 'entrées importées') : 'Rien de nouveau dans ce fichier');
-  } catch (e) {
-    toast('Fichier illisible : choisis un export de Suivi bébé (.json)');
-  }
 });
 
 /* ---------- Onglets ---------- */
