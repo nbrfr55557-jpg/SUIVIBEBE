@@ -26,6 +26,7 @@
   --sur-tetee:#2b1620;
   --pipi:#f3d872;
   --caca:#c99343;
+  --biberon:#8fcfe8;
   --danger:#ff9a9a;
   --r-l:28px; --r-m:18px; --r-s:12px;
   font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -105,6 +106,23 @@ dialog .cote button{ flex:1; }
 .btn-danger{ background:transparent; color:var(--danger); padding-left:6px; padding-right:6px; }
 .btn:active{ filter:brightness(.92); }
 
+/* ---------- Biberon ---------- */
+.btn-biberon{
+  width:100%; min-height:64px; display:flex; align-items:center; justify-content:center; gap:12px;
+  padding:12px 16px; background:var(--nuit-2); border:1px solid var(--trait); border-radius:var(--r-m);
+  font-size:16px; font-weight:600;
+}
+.btn-biberon svg{ width:16px; height:26px; color:var(--biberon); }
+.btn-biberon:active{ background:var(--nuit-3); }
+.groupe-ml{ display:grid; gap:10px; }
+.doses{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.doses button{
+  min-height:44px; border:0; border-radius:999px; background:var(--nuit);
+  box-shadow: inset 0 0 0 1.5px var(--trait); font-size:15px; font-weight:700; font-variant-numeric:tabular-nums;
+}
+.doses button[aria-pressed="true"]{ background:var(--biberon); color:#0f2836; box-shadow:none; }
+#f-titre:focus{ outline:none; }
+
 /* ---------- Couches ---------- */
 .couches{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
 .couche{
@@ -135,6 +153,7 @@ dialog .cote button{ flex:1; }
 .point{ display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:7px; vertical-align:1px; }
 .point.t{ background:var(--tetee); }
 .point.c{ background:var(--pipi); }
+.point.b{ background:var(--biberon); }
 
 .liste{ list-style:none; margin:0; padding:0; }
 .ligne{
@@ -150,6 +169,9 @@ dialog .cote button{ flex:1; }
   color:var(--sur-tetee); font-size:12px; font-weight:800; line-height:1;
 }
 .duree{ color:var(--tetee); font-weight:700; font-variant-numeric:tabular-nums; }
+.duree.ml{ color:var(--biberon); }
+.marque-b{ display:block; width:13px; height:21px; color:var(--biberon); }
+.marque-b svg{ display:block; width:100%; height:100%; }
 .vide-txt{ color:var(--brume); font-size:15px; margin:8px 0 0; }
 
 /* ---------- Calendrier ---------- */
@@ -176,6 +198,7 @@ dialog .cote button{ flex:1; }
 .jour.sel{ border-color:var(--tetee); background:var(--nuit-3); }
 .cpt{ display:flex; flex-direction:column; align-items:center; gap:3px; font-size:13px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
 .cpt .t{ color:var(--tetee); }
+.cpt .b{ color:var(--biberon); }
 .cpt .c{ color:var(--pipi); }
 .legende{ display:flex; gap:18px; justify-content:center; color:var(--brume); font-size:13px; margin:12px 0 0; }
 
@@ -185,6 +208,8 @@ dialog .cote button{ flex:1; }
 .stat .n{ display:block; font-size:36px; font-weight:700; line-height:1.05; font-variant-numeric:tabular-nums; }
 .stat.t .n{ color:var(--tetee); }
 .stat.c .n{ color:var(--pipi); }
+.stat.b .n{ color:var(--biberon); }
+.stats .stat:nth-child(3){ grid-column:1 / -1; }
 .stat .lib{ font-weight:600; }
 .stat small{ display:block; margin-top:6px; color:var(--brume); font-size:13px; line-height:1.4; }
 .repart{ display:flex; flex-wrap:wrap; gap:8px 16px; margin:14px 0 4px; font-size:15px; }
@@ -283,6 +308,9 @@ dialog h2{ margin:0; font-size:19px; }
   <p id="derniere" class="derniere" aria-live="polite"></p>
   <button id="btn-passee" class="lien" type="button">Ajouter une tétée passée</button>
 
+  <h2>Biberon</h2>
+  <button id="btn-biberon" class="btn-biberon" type="button"><svg viewBox="0 0 16 26" aria-hidden="true"><ellipse cx="8" cy="3" rx="2.4" ry="2.6" fill="currentColor"/><rect x="3" y="5.2" width="10" height="3" rx="1" fill="currentColor"/><path d="M4 9.2h8V23a2.5 2.5 0 0 1-2.5 2.5h-3A2.5 2.5 0 0 1 4 23z" fill="currentColor"/></svg>Ajouter un biberon</button>
+
   <h2>Couche</h2>
   <div class="couches">
     <button class="couche" type="button" data-kind="pipi"><span class="pastilles"><i class="p"></i></span>Pipi</button>
@@ -304,7 +332,7 @@ dialog h2{ margin:0; font-size:19px; }
   </div>
   <div class="semaine" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
   <div id="grille" class="grille"></div>
-  <p class="legende"><span><i class="point t"></i>tétées</span><span><i class="point c"></i>couches</span></p>
+  <p class="legende"><span><i class="point t"></i>tétées</span><span><i class="point b"></i>biberons</span><span><i class="point c"></i>couches</span></p>
 
   <section id="detail" class="detail"></section>
 
@@ -325,9 +353,10 @@ dialog h2{ margin:0; font-size:19px; }
 <!-- ================= FEUILLE AJOUT / MODIF ================= -->
 <dialog id="feuille" aria-labelledby="f-titre">
   <form id="form" novalidate>
-    <h2 id="f-titre">Ajouter</h2>
+    <h2 id="f-titre" tabindex="-1" autofocus>Ajouter</h2>
     <div id="f-type" class="seg" role="radiogroup" aria-label="Type">
       <label><input type="radio" name="type" value="feed" checked>Tétée</label>
+      <label><input type="radio" name="type" value="bottle">Biberon</label>
       <label><input type="radio" name="type" value="diaper">Couche</label>
     </div>
     <label class="champ">Date et heure
@@ -339,6 +368,17 @@ dialog h2{ margin:0; font-size:19px; }
     <div id="f-cote" class="cote" role="group" aria-label="Sein">
       <button type="button" data-cote="G" aria-pressed="false">Sein gauche</button>
       <button type="button" data-cote="D" aria-pressed="false">Sein droit</button>
+    </div>
+    <div id="f-ml-groupe" class="groupe-ml">
+      <label class="champ">Quantité en ml
+        <input id="f-ml" type="number" min="1" max="500" step="1" inputmode="numeric" placeholder="ex. 60">
+      </label>
+      <div id="f-doses" class="doses" role="group" aria-label="Quantités courantes">
+        <button type="button" data-ml="30" aria-pressed="false">30</button>
+        <button type="button" data-ml="60" aria-pressed="false">60</button>
+        <button type="button" data-ml="90" aria-pressed="false">90</button>
+        <button type="button" data-ml="120" aria-pressed="false">120</button>
+      </div>
     </div>
     <div id="f-kind" class="seg" role="radiogroup" aria-label="Contenu de la couche">
       <label><input type="radio" name="kind" value="pipi" checked>Pipi</label>
@@ -367,6 +407,7 @@ dialog h2{ margin:0; font-size:19px; }
 const CLE = 'suivibebe.v1';
 const KIND = { pipi: 'Pipi', mixte: 'Pipi + caca', caca: 'Caca' };
 const COTE = { G: 'gauche', D: 'droit' };
+const SVG_BIBERON = '<svg viewBox="0 0 16 26" aria-hidden="true"><ellipse cx="8" cy="3" rx="2.4" ry="2.6" fill="currentColor"/><rect x="3" y="5.2" width="10" height="3" rx="1" fill="currentColor"/><path d="M4 9.2h8V23a2.5 2.5 0 0 1-2.5 2.5h-3A2.5 2.5 0 0 1 4 23z" fill="currentColor"/></svg>';
 const $ = (s) => document.querySelector(s);
 
 let etat = charger();
@@ -391,6 +432,7 @@ function sauver() {
 function valide(e) {
   if (!e || typeof e.id !== 'string' || typeof e.t !== 'number' || !isFinite(e.t)) return false;
   if (e.type === 'feed') return typeof e.dur === 'number' && e.dur >= 0 && (e.side == null || e.side in COTE);
+  if (e.type === 'bottle') return typeof e.ml === 'number' && e.ml > 0;
   if (e.type === 'diaper') return e.kind in KIND;
   return false;
 }
@@ -452,12 +494,15 @@ function stats(liste) {
   const n = { pipi: 0, mixte: 0, caca: 0 };
   d.forEach((e) => n[e.kind]++);
   const g = f.filter((e) => e.side === 'G').length, dr = f.filter((e) => e.side === 'D').length;
+  const bo = liste.filter((e) => e.type === 'bottle');
+  const ml = bo.reduce((s, e) => s + e.ml, 0);
   return { nf: f.length, tot, moy: f.length ? tot / f.length : 0, nd: d.length, n, g, dr,
+           nb: bo.length, ml, mlMoy: bo.length ? Math.round(ml / bo.length) : 0,
            mouillees: n.pipi + n.mixte, selles: n.caca + n.mixte };
 }
-function derniereTetee() {
+function dernierRepas() {
   let last = null;
-  for (const e of etat.entries) if (e.type === 'feed' && (!last || e.t > last.t)) last = e;
+  for (const e of etat.entries) if ((e.type === 'feed' || e.type === 'bottle') && (!last || e.t > last.t)) last = e;
   return last;
 }
 
@@ -476,6 +521,11 @@ function ligne(e) {
       <span class="heure">${fmtHeure(e.t)}</span>${marque}
       <span>${e.side ? 'Sein ' + COTE[e.side] : 'Tétée'}</span><span class="duree">${fmtDuree(e.dur)}</span></button></li>`;
   }
+  if (e.type === 'bottle') {
+    return `<li><button class="ligne" type="button" data-id="${e.id}">
+      <span class="heure">${fmtHeure(e.t)}</span><span class="marque-b">${SVG_BIBERON}</span>
+      <span>Biberon</span><span class="duree ml">${e.ml} ml</span></button></li>`;
+  }
   return `<li><button class="ligne" type="button" data-id="${e.id}">
     <span class="heure">${fmtHeure(e.t)}</span><span class="mini" aria-hidden="true">${pastilles(e.kind)}</span>
     <span>${KIND[e.kind]}</span><span></span></button></li>`;
@@ -487,20 +537,25 @@ function renderSaisie() {
   $('#date-jour').textContent = fmtJourLong(maintenant);
   renderChrono();
 
-  const last = derniereTetee();
-  $('#derniere').innerHTML = last
-    ? `<strong>Dernière tétée ${fmtEcart(maintenant - last.t)}</strong><span>commencée ${fmtQuand(last.t)}, ${fmtDuree(last.dur)}${last.side ? ', sein ' + COTE[last.side] : ''}</span>`
-    : '<span>Aucune tétée notée pour l’instant.</span>';
+  const last = dernierRepas();
+  let txt = '<span>Aucune tétée ni biberon noté pour l’instant.</span>';
+  if (last && last.type === 'feed') {
+    txt = `<strong>Dernière tétée ${fmtEcart(maintenant - last.t)}</strong><span>commencée ${fmtQuand(last.t)}, ${fmtDuree(last.dur)}${last.side ? ', sein ' + COTE[last.side] : ''}</span>`;
+  } else if (last) {
+    txt = `<strong>Dernier biberon ${fmtEcart(maintenant - last.t)}</strong><span>${fmtQuand(last.t)}, ${last.ml} ml</span>`;
+  }
+  $('#derniere').innerHTML = txt;
 
   const liste = duJour(cleJour(maintenant));
   const s = stats(liste);
   $('#resume-jour').innerHTML = liste.length
     ? `<span><i class="point t"></i><b>${plur(s.nf, 'tétée', 'tétées')}</b>${s.nf ? ', ' + fmtDuree(s.tot) + ' au total' : ''}</span>
+       ${s.nb ? `<span><i class="point b"></i><b>${plur(s.nb, 'biberon', 'biberons')}</b>, ${s.ml} ml</span>` : ''}
        <span><i class="point c"></i><b>${plur(s.nd, 'couche', 'couches')}</b></span>`
     : '';
   $('#liste-jour').innerHTML = liste.length
     ? liste.map(ligne).join('')
-    : '<li class="vide-txt">Rien de noté aujourd’hui. Démarre une tétée ou touche un bouton couche.</li>';
+    : '<li class="vide-txt">Rien de noté aujourd’hui. Démarre une tétée, ajoute un biberon ou touche un bouton couche.</li>';
 }
 
 function renderChrono() {
@@ -542,8 +597,8 @@ function renderCalendrier() {
   const idx = new Map();
   for (const e of etat.entries) {
     const k = cleJour(e.t);
-    const v = idx.get(k) || { f: 0, d: 0 };
-    if (e.type === 'feed') v.f++; else v.d++;
+    const v = idx.get(k) || { f: 0, b: 0, d: 0 };
+    if (e.type === 'feed') v.f++; else if (e.type === 'bottle') v.b++; else v.d++;
     idx.set(k, v);
   }
   const decal = (d0.getDay() + 6) % 7;
@@ -558,10 +613,10 @@ function renderCalendrier() {
     const v = idx.get(k);
     const futur = ms >= finAuj;
     const lib = new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) +
-      (v ? ', ' + plur(v.f, 'tétée', 'tétées') + ', ' + plur(v.d, 'couche', 'couches') : '');
+      (v ? ', ' + plur(v.f, 'tétée', 'tétées') + (v.b ? ', ' + plur(v.b, 'biberon', 'biberons') : '') + ', ' + plur(v.d, 'couche', 'couches') : '');
     h += `<button class="jour${k === auj ? ' auj' : ''}${k === jourSel ? ' sel' : ''}" type="button"
       data-k="${k}" aria-label="${lib}"${k === jourSel ? ' aria-pressed="true"' : ''}${futur ? ' disabled' : ''}>
-      <span class="num">${j}</span>${v ? `<span class="cpt">${v.f ? `<b class="t">${v.f}</b>` : ''}${v.d ? `<b class="c">${v.d}</b>` : ''}</span>` : ''}
+      <span class="num">${j}</span>${v ? `<span class="cpt">${v.f ? `<b class="t">${v.f}</b>` : ''}${v.b ? `<b class="b">${v.b}</b>` : ''}${v.d ? `<b class="c">${v.d}</b>` : ''}</span>` : ''}
     </button>`;
   }
   $('#grille').innerHTML = h;
@@ -578,6 +633,8 @@ function renderDetail() {
     h += `<div class="stats">
       <div class="stat t"><span class="n">${s.nf}</span><span class="lib">${s.nf > 1 ? 'tétées' : 'tétée'}</span>
         <small>${s.nf ? fmtDuree(s.tot) + ' au total<br>' + fmtDuree(s.moy) + ' en moyenne' : 'aucune'}${(s.g || s.dr) ? '<br>' + s.g + ' gauche, ' + s.dr + ' droit' : ''}</small></div>
+      ${s.nb ? `<div class="stat b"><span class="n">${s.nb}</span><span class="lib">${s.nb > 1 ? 'biberons' : 'biberon'}</span>
+        <small>${s.ml} ml au total<br>${s.mlMoy} ml en moyenne</small></div>` : ''}
       <div class="stat c"><span class="n">${s.nd}</span><span class="lib">${s.nd > 1 ? 'couches' : 'couche'}</span>
         <small>${s.nd ? plur(s.mouillees, 'mouillée', 'mouillées') + '<br>' + s.selles + ' avec selles' : 'aucune'}</small></div>
     </div>
@@ -656,6 +713,7 @@ $('#f-cote').addEventListener('click', (ev) => {
   majCote('#f-cote', formCote);
 });
 $('#btn-passee').addEventListener('click', () => ouvrirFeuille({ type: 'feed', fixe: true }));
+$('#btn-biberon').addEventListener('click', () => ouvrirFeuille({ type: 'bottle', fixe: true }));
 
 /* ---------- Actions : couches ---------- */
 document.querySelectorAll('.couche').forEach((b) => b.addEventListener('click', () => {
@@ -696,10 +754,11 @@ const radios = (nom) => [...document.querySelectorAll(`input[name="${nom}"]`)];
 const valeurRadio = (nom) => (radios(nom).find((r) => r.checked) || {}).value;
 function cocher(nom, v) { radios(nom).forEach((r) => { r.checked = r.value === v; }); }
 function majChampsType() {
-  const feed = valeurRadio('type') === 'feed';
-  $('#f-duree-champ').hidden = !feed;
-  $('#f-cote').hidden = !feed;
-  $('#f-kind').hidden = feed;
+  const type = valeurRadio('type');
+  $('#f-duree-champ').hidden = type !== 'feed';
+  $('#f-cote').hidden = type !== 'feed';
+  $('#f-ml-groupe').hidden = type !== 'bottle';
+  $('#f-kind').hidden = type !== 'diaper';
 }
 radios('type').forEach((r) => r.addEventListener('change', majChampsType));
 
@@ -711,9 +770,10 @@ function ouvrirFeuille(opt) {
     edition = { id: e.id, durOrig: e.dur, minOrig: e.type === 'feed' ? Math.round(e.dur / 60) : null };
     cocher('type', e.type);
     $('#f-type').hidden = true;
-    $('#f-titre').textContent = e.type === 'feed' ? 'Modifier la tétée' : 'Modifier la couche';
+    $('#f-titre').textContent = { feed: 'Modifier la tétée', bottle: 'Modifier le biberon', diaper: 'Modifier la couche' }[e.type];
     $('#f-quand').value = versInput(e.t);
     $('#f-duree').value = e.type === 'feed' ? Math.round(e.dur / 60) : '';
+    $('#f-ml').value = e.type === 'bottle' ? e.ml : '';
     if (e.type === 'diaper') cocher('kind', e.kind);
     formCote = e.type === 'feed' && e.side ? e.side : null;
     $('#f-suppr').hidden = false;
@@ -721,17 +781,32 @@ function ouvrirFeuille(opt) {
     edition = { id: null };
     cocher('type', opt.type || 'feed');
     $('#f-type').hidden = !!opt.fixe;
-    $('#f-titre').textContent = opt.fixe ? 'Ajouter une tétée' : 'Ajouter';
+    $('#f-titre').textContent = opt.fixe ? { feed: 'Ajouter une tétée', bottle: 'Ajouter un biberon' }[opt.type] : 'Ajouter';
     $('#f-quand').value = versInput(opt.t || Date.now());
     $('#f-duree').value = '';
+    $('#f-ml').value = '';
     cocher('kind', 'pipi');
     formCote = null;
     $('#f-suppr').hidden = true;
   }
   majCote('#f-cote', formCote);
+  majDoses();
   majChampsType();
   $('#feuille').showModal();
 }
+
+/* quantités rapides du biberon */
+function majDoses() {
+  const v = $('#f-ml').value.trim();
+  document.querySelectorAll('#f-doses button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.ml === v ? 'true' : 'false'));
+}
+$('#f-doses').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button[data-ml]');
+  if (!b) return;
+  $('#f-ml').value = b.dataset.ml;
+  majDoses();
+});
+$('#f-ml').addEventListener('input', majDoses);
 function erreur(msg) { const p = $('#f-err'); p.textContent = msg; p.hidden = false; }
 
 $('#form').addEventListener('submit', (ev) => {
@@ -747,6 +822,11 @@ $('#form').addEventListener('submit', (ev) => {
     if (brut === '' || !isFinite(min) || min < 0 || min > 300) return erreur('Indique la durée en minutes, entre 0 et 300.');
     const dur = (edition.id && Math.round(min) === edition.minOrig) ? edition.durOrig : Math.round(min * 60);
     donnees = { type: 'feed', t, dur, side: formCote || undefined };
+  } else if (type === 'bottle') {
+    const brut = $('#f-ml').value.trim().replace(',', '.');
+    const ml = Number(brut);
+    if (brut === '' || !isFinite(ml) || ml < 1 || ml > 500) return erreur('Indique la quantité en ml, entre 1 et 500.');
+    donnees = { type: 'bottle', t, ml: Math.round(ml) };
   } else {
     donnees = { type: 'diaper', t, kind: valeurRadio('kind') };
   }
@@ -759,7 +839,10 @@ $('#form').addEventListener('submit', (ev) => {
   sauver();
   $('#feuille').close();
   renderTout();
-  toast(edition.id ? 'Modifications enregistrées' : (type === 'feed' ? 'Tétée ajoutée' : 'Couche ajoutée'));
+  toast(edition.id ? 'Modifications enregistrées'
+    : type === 'feed' ? 'Tétée ajoutée'
+    : type === 'bottle' ? 'Biberon ajouté : ' + donnees.ml + ' ml'
+    : 'Couche ajoutée');
 });
 $('#f-fermer').addEventListener('click', () => $('#feuille').close());
 $('#feuille').addEventListener('click', (ev) => { if (ev.target === ev.currentTarget) ev.currentTarget.close(); });
