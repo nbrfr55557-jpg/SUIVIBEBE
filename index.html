@@ -29,6 +29,10 @@
   --biberon:#8fcfe8;
   --danger:#ff9a9a;
   --r-l:28px; --r-m:18px; --r-s:12px;
+  /* espace sous la barre d'état (heure, batterie) et marge sous les onglets */
+  --haut: calc(env(safe-area-inset-top) + 24px);
+  --bas-barre: max(8px, calc(env(safe-area-inset-bottom) - 16px));
+  --barre: calc(61px + var(--bas-barre));
   font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size:17px;
   line-height:1.4;
@@ -46,12 +50,12 @@ button{ font:inherit; color:inherit; cursor:pointer; touch-action:manipulation; 
 
 .vue{
   max-width:520px; margin:0 auto;
-  padding: calc(env(safe-area-inset-top) + 12px) 18px calc(env(safe-area-inset-bottom) + 110px);
+  padding: var(--haut) 18px calc(var(--barre) + 28px);
 }
 /* Page Saisie calée sur la hauteur de l'écran : pas de défilement */
 #v-saisie{
   min-height:100dvh; display:flex; flex-direction:column;
-  padding-bottom:calc(env(safe-area-inset-bottom) + 88px);
+  padding-bottom:calc(var(--barre) + 16px);
 }
 .saisie-milieu{ flex:1; display:flex; flex-direction:column; justify-content:center; padding-bottom:12px; }
 .saisie-bas{ flex:none; }
@@ -61,7 +65,7 @@ h2{ font-size:17px; font-weight:700; margin:34px 0 12px; }
 /* ---------- Chrono tétée ---------- */
 .chrono{
   display:grid; place-content:center; justify-items:center; gap:4px;
-  --cercle: clamp(116px, calc(100dvh - 540px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 248px);
+  --cercle: clamp(110px, calc(100dvh - 456px - var(--haut) - var(--barre)), 248px);
   width:min(62vw, var(--cercle)); aspect-ratio:1; margin:14px auto 0; padding:12px;
   border:0; border-radius:50%;
   background:var(--tetee); color:var(--sur-tetee);
@@ -232,12 +236,12 @@ dialog .cote button{ flex:1; }
 .onglets{
   position:fixed; left:0; right:0; bottom:0; z-index:5;
   display:grid; grid-template-columns:1fr 1fr;
-  padding:6px 24px calc(6px + env(safe-area-inset-bottom));
+  padding:4px 24px var(--bas-barre);
   background:rgba(27,24,48,.94); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
   border-top:1px solid var(--trait);
 }
 .onglet{
-  display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px;
+  display:flex; flex-direction:column; align-items:center; gap:3px; height:56px; justify-content:center; padding:4px;
   background:none; border:0; color:var(--brume); font-size:13px; font-weight:600;
 }
 .onglet svg{ width:26px; height:26px; }
@@ -281,11 +285,11 @@ dialog h2{ margin:0; font-size:19px; }
 /* ---------- Toast ---------- */
 .toast{
   position:fixed; z-index:10; left:16px; right:16px; max-width:488px; margin:0 auto;
-  bottom:calc(env(safe-area-inset-bottom) + 84px);
+  top:calc(env(safe-area-inset-top) + 8px);
   display:flex; align-items:center; gap:12px; padding:12px 10px 12px 16px;
   background:var(--lait); color:var(--nuit); border-radius:16px;
   font-size:15px; font-weight:600;
-  opacity:0; transform:translateY(16px); pointer-events:none; transition:opacity .2s, transform .2s;
+  opacity:0; transform:translateY(-16px); pointer-events:none; transition:opacity .2s, transform .2s;
 }
 .toast.vu{ opacity:1; transform:none; pointer-events:auto; }
 .toast button{ margin-left:auto; padding:8px 10px; border:0; background:none; color:#7a3550; font-weight:800; }
