@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1830">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Suivi bébé">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Suivi bébé</title>
+<style>
+:root{
+  --nuit:#1b1830;
+  --nuit-2:#252140;
+  --nuit-3:#332c56;
+  --trait:#3b3460;
+  --lait:#f1e8f6;
+  --brume:#a59cc0;
+  --eteint:#5c5480;
+  --tetee:#f2a7a0;
+  --sur-tetee:#2b1620;
+  --pipi:#f3d872;
+  --caca:#c99343;
+  --danger:#ff9a9a;
+  --r-l:28px; --r-m:18px; --r-s:12px;
+  font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size:17px;
+  line-height:1.4;
+}
+*{ box-sizing:border-box; }
+[hidden]{ display:none !important; }
+html{ background:var(--nuit); }
+body{
+  margin:0; min-height:100dvh; background:var(--nuit); color:var(--lait);
+  -webkit-tap-highlight-color:transparent; -webkit-text-size-adjust:100%;
+  overscroll-behavior-y:none;
+}
+button{ font:inherit; color:inherit; cursor:pointer; touch-action:manipulation; }
+:focus-visible{ outline:2px solid var(--lait); outline-offset:2px; }
+
+.vue{
+  max-width:520px; margin:0 auto;
+  padding: calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 110px);
+}
+h1{ font-size:21px; font-weight:700; margin:0; letter-spacing:-.01em; }
+h2{ font-size:17px; font-weight:700; margin:34px 0 12px; }
+
+/* ---------- Chrono tétée ---------- */
+.chrono{
+  display:grid; place-content:center; justify-items:center; gap:4px;
+  width:min(62vw,236px); aspect-ratio:1; margin:26px auto 0; padding:22px;
+  border:0; border-radius:50%;
+  background:var(--tetee); color:var(--sur-tetee);
+  text-align:center; transition:transform .15s ease;
+}
+.chrono:active{ transform:scale(.97); }
+.chrono-etat{ font-size:21px; font-weight:700; line-height:1.2; }
+.chrono-temps{ font-size:52px; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:-.02em; line-height:1; }
+.chrono-sous{ font-size:15px; color:var(--brume); }
+.chrono.actif{
+  background:var(--nuit-2); color:var(--lait); cursor:default;
+  box-shadow: inset 0 0 0 6px var(--tetee);
+  animation: souffle 4s ease-in-out infinite;
+}
+.chrono.actif .chrono-etat{ font-size:15px; font-weight:600; color:var(--tetee); }
+.chrono.actif:active{ transform:none; }
+@keyframes souffle{
+  50%{ box-shadow: inset 0 0 0 6px var(--tetee), 0 0 0 16px rgba(242,167,160,.10); }
+}
+.chrono-actions{ display:flex; justify-content:center; gap:12px; margin-top:20px; }
+
+.derniere{ text-align:center; margin:22px 0 0; }
+.derniere strong{ display:block; font-size:19px; font-weight:700; }
+.derniere span{ color:var(--brume); font-size:15px; }
+
+.lien{
+  display:block; margin:10px auto 0; padding:10px 12px;
+  background:none; border:0; color:var(--tetee);
+  font-size:15px; font-weight:600; text-decoration:underline; text-underline-offset:3px;
+}
+
+/* ---------- Boutons ---------- */
+.btn{
+  min-height:48px; padding:12px 22px; border:0; border-radius:999px;
+  font-size:16px; font-weight:700;
+}
+.btn-tetee{ background:var(--tetee); color:var(--sur-tetee); }
+.btn-contour{ background:transparent; color:var(--lait); box-shadow: inset 0 0 0 1.5px var(--trait); }
+.btn-danger{ background:transparent; color:var(--danger); padding-left:6px; padding-right:6px; }
+.btn:active{ filter:brightness(.92); }
+
+/* ---------- Couches ---------- */
+.couches{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.couche{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;
+  min-height:104px; padding:16px 6px 14px;
+  background:var(--nuit-2); border:1px solid var(--trait); border-radius:var(--r-m);
+  font-size:15px; font-weight:600; transition:background .15s, border-color .15s;
+}
+.couche:active{ background:var(--nuit-3); }
+.couche.ok{ border-color:var(--pipi); background:var(--nuit-3); }
+
+/* pastilles : goutte = pipi, rond = caca */
+.pastilles{ display:inline-flex; align-items:center; gap:6px; height:24px; }
+.pastilles i{ display:block; }
+.pastilles .p{
+  width:17px; height:17px; background:var(--pipi);
+  border-radius:50% 0 50% 50%; transform:rotate(-45deg); margin-top:4px;
+}
+.pastilles .c{
+  width:20px; height:17px; background:var(--caca);
+  border-radius:55% 55% 45% 45% / 60% 60% 40% 40%;
+}
+.mini .pastilles{ height:16px; gap:3px; transform:scale(.72); transform-origin:left center; }
+
+/* ---------- Résumé + listes ---------- */
+.resume{ display:flex; flex-wrap:wrap; gap:6px 18px; margin:0 0 6px; color:var(--brume); font-size:15px; }
+.resume b{ color:var(--lait); }
+.point{ display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:7px; vertical-align:1px; }
+.point.t{ background:var(--tetee); }
+.point.c{ background:var(--pipi); }
+
+.liste{ list-style:none; margin:0; padding:0; }
+.ligne{
+  width:100%; display:grid; grid-template-columns:54px 30px 1fr auto; align-items:center; gap:6px;
+  padding:13px 4px; background:none; border:0; border-bottom:1px solid var(--trait);
+  text-align:left; font-size:16px;
+}
+.ligne:active{ background:var(--nuit-2); }
+.heure{ font-variant-numeric:tabular-nums; color:var(--brume); }
+.marque-t{ width:13px; height:13px; border-radius:50%; background:var(--tetee); }
+.duree{ color:var(--tetee); font-weight:700; font-variant-numeric:tabular-nums; }
+.vide-txt{ color:var(--brume); font-size:15px; margin:8px 0 0; }
+
+/* ---------- Calendrier ---------- */
+.mois{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.fleche{
+  width:44px; height:44px; border-radius:50%; border:0; background:var(--nuit-2);
+  font-size:24px; line-height:1; display:grid; place-items:center;
+}
+.fleche:disabled{ opacity:.3; cursor:default; }
+.semaine, .grille{ display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; }
+.semaine{ margin:18px 0 6px; }
+.semaine span{ text-align:center; color:var(--brume); font-size:13px; }
+.jour{
+  min-width:0; min-height:68px; display:flex; flex-direction:column; align-items:center; gap:3px;
+  padding:5px 0 6px; border-radius:var(--r-s);
+  background:var(--nuit-2); border:1.5px solid transparent;
+}
+.jour:disabled{ background:transparent; color:var(--eteint); cursor:default; }
+.jour .num{
+  width:26px; height:26px; display:grid; place-items:center; border-radius:50%;
+  font-size:15px; font-weight:600;
+}
+.jour.auj .num{ background:var(--lait); color:var(--nuit); }
+.jour.sel{ border-color:var(--tetee); background:var(--nuit-3); }
+.cpt{ display:flex; flex-direction:column; align-items:center; gap:3px; font-size:13px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
+.cpt .t{ color:var(--tetee); }
+.cpt .c{ color:var(--pipi); }
+.legende{ display:flex; gap:18px; justify-content:center; color:var(--brume); font-size:13px; margin:12px 0 0; }
+
+.detail h2{ margin-top:30px; }
+.stats{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.stat{ padding:14px 14px 15px; border-radius:var(--r-m); background:var(--nuit-2); }
+.stat .n{ display:block; font-size:36px; font-weight:700; line-height:1.05; font-variant-numeric:tabular-nums; }
+.stat.t .n{ color:var(--tetee); }
+.stat.c .n{ color:var(--pipi); }
+.stat .lib{ font-weight:600; }
+.stat small{ display:block; margin-top:6px; color:var(--brume); font-size:13px; line-height:1.4; }
+.repart{ display:flex; flex-wrap:wrap; gap:8px 16px; margin:14px 0 4px; font-size:15px; }
+.repart span{ display:inline-flex; align-items:center; gap:2px; }
+.repart .mini .pastilles{ transform:scale(.8); }
+.detail .btn{ margin-top:16px; width:100%; }
+
+.sauvegarde{ margin-top:40px; padding-top:6px; border-top:1px solid var(--trait); }
+.sauvegarde p{ color:var(--brume); font-size:15px; margin:0 0 14px; }
+.sauvegarde .actions{ display:flex; gap:10px; }
+.sauvegarde .btn{ flex:1; }
+
+/* ---------- Onglets ---------- */
+.onglets{
+  position:fixed; left:0; right:0; bottom:0; z-index:5;
+  display:grid; grid-template-columns:1fr 1fr;
+  padding:6px 24px calc(6px + env(safe-area-inset-bottom));
+  background:rgba(27,24,48,.94); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+  border-top:1px solid var(--trait);
+}
+.onglet{
+  display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px;
+  background:none; border:0; color:var(--brume); font-size:13px; font-weight:600;
+}
+.onglet svg{ width:26px; height:26px; }
+.onglet[aria-current="page"]{ color:var(--lait); }
+.onglet[aria-current="page"] svg{ color:var(--tetee); }
+
+/* ---------- Feuille de saisie ---------- */
+dialog{
+  width:100%; max-width:520px; margin:auto auto 0; padding:0; border:0;
+  background:var(--nuit-2); color:var(--lait); border-radius:26px 26px 0 0;
+  max-height:92dvh;
+}
+dialog::backdrop{ background:rgba(8,6,18,.62); }
+dialog form{ display:grid; gap:16px; padding:22px 20px calc(env(safe-area-inset-bottom) + 20px); }
+dialog h2{ margin:0; font-size:19px; }
+.champ{ display:grid; gap:6px; color:var(--brume); font-size:15px; }
+.champ input{
+  width:100%; min-height:50px; padding:12px 14px;
+  font:inherit; font-size:17px; color:var(--lait);
+  background:var(--nuit); border:1px solid var(--trait); border-radius:var(--r-s);
+  color-scheme:dark; -webkit-appearance:none; appearance:none;
+}
+.champ input:focus{ border-color:var(--tetee); outline:none; }
+.seg{
+  display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:4px;
+  margin:0; padding:4px; border:0; background:var(--nuit); border-radius:14px;
+}
+.seg label{
+  position:relative; display:flex; align-items:center; justify-content:center; gap:6px;
+  min-height:44px; padding:8px 4px; border-radius:10px;
+  color:var(--brume); font-size:15px; font-weight:600; text-align:center;
+}
+.seg input{ position:absolute; inset:0; margin:0; opacity:0; cursor:pointer; }
+.seg label:has(input:checked){ background:var(--nuit-3); color:var(--lait); }
+.seg label:has(input:focus-visible){ outline:2px solid var(--lait); }
+.f-err{ margin:-6px 0 0; color:var(--danger); font-size:15px; }
+.f-actions{ display:flex; gap:10px; align-items:center; margin-top:4px; }
+.f-actions #f-suppr{ margin-right:auto; }
+.f-actions .btn-tetee{ min-width:132px; }
+
+/* ---------- Toast ---------- */
+.toast{
+  position:fixed; z-index:10; left:16px; right:16px; max-width:488px; margin:0 auto;
+  bottom:calc(env(safe-area-inset-bottom) + 84px);
+  display:flex; align-items:center; gap:12px; padding:12px 10px 12px 16px;
+  background:var(--lait); color:var(--nuit); border-radius:16px;
+  font-size:15px; font-weight:600;
+  opacity:0; transform:translateY(16px); pointer-events:none; transition:opacity .2s, transform .2s;
+}
+.toast.vu{ opacity:1; transform:none; pointer-events:auto; }
+.toast button{ margin-left:auto; padding:8px 10px; border:0; background:none; color:#7a3550; font-weight:800; }
+
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{ animation:none !important; transition:none !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- ================= SAISIE ================= -->
+<main id="v-saisie" class="vue">
+  <h1 id="date-jour"></h1>
+
+  <button id="chrono" class="chrono" type="button">
+    <span id="chrono-etat" class="chrono-etat">Démarrer la tétée</span>
+    <span id="chrono-temps" class="chrono-temps" hidden>00:00</span>
+    <span id="chrono-sous" class="chrono-sous" hidden></span>
+  </button>
+  <div id="chrono-actions" class="chrono-actions" hidden>
+    <button id="btn-abandon" class="btn btn-contour" type="button">Abandonner</button>
+    <button id="btn-fin" class="btn btn-tetee" type="button">Terminer</button>
+  </div>
+
+  <p id="derniere" class="derniere" aria-live="polite"></p>
+  <button id="btn-passee" class="lien" type="button">Ajouter une tétée passée</button>
+
+  <h2>Couche</h2>
+  <div class="couches">
+    <button class="couche" type="button" data-kind="pipi"><span class="pastilles"><i class="p"></i></span>Pipi</button>
+    <button class="couche" type="button" data-kind="mixte"><span class="pastilles"><i class="p"></i><i class="c"></i></span>Pipi + caca</button>
+    <button class="couche" type="button" data-kind="caca"><span class="pastilles"><i class="c"></i></span>Caca</button>
+  </div>
+
+  <h2>Aujourd'hui</h2>
+  <p id="resume-jour" class="resume"></p>
+  <ul id="liste-jour" class="liste"></ul>
+</main>
+
+<!-- ================= SUIVI ================= -->
+<main id="v-suivi" class="vue" hidden>
+  <div class="mois">
+    <button id="mois-prec" class="fleche" type="button" aria-label="Mois précédent">‹</button>
+    <h1 id="mois-titre"></h1>
+    <button id="mois-suiv" class="fleche" type="button" aria-label="Mois suivant">›</button>
+  </div>
+  <div class="semaine" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+  <div id="grille" class="grille"></div>
+  <p class="legende"><span><i class="point t"></i>tétées</span><span><i class="point c"></i>couches</span></p>
+
+  <section id="detail" class="detail"></section>
+
+  <section class="sauvegarde">
+    <h2>Sauvegarde</h2>
+    <p id="info-sauv"></p>
+    <div class="actions">
+      <button id="btn-export" class="btn btn-contour" type="button">Exporter</button>
+      <button id="btn-import" class="btn btn-contour" type="button">Importer</button>
+    </div>
+    <input id="fichier-import" type="file" accept="application/json,.json" hidden>
+  </section>
+</main>
+
+<!-- ================= ONGLETS ================= -->
+<nav class="onglets" aria-label="Navigation">
+  <button id="tab-saisie" class="onglet" type="button" aria-current="page">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+    Saisie
+  </button>
+  <button id="tab-suivi" class="onglet" type="button" aria-current="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+    Suivi
+  </button>
+</nav>
+
+<!-- ================= FEUILLE AJOUT / MODIF ================= -->
+<dialog id="feuille" aria-labelledby="f-titre">
+  <form id="form" novalidate>
+    <h2 id="f-titre">Ajouter</h2>
+    <div id="f-type" class="seg" role="radiogroup" aria-label="Type">
+      <label><input type="radio" name="type" value="feed" checked>Tétée</label>
+      <label><input type="radio" name="type" value="diaper">Couche</label>
+    </div>
+    <label class="champ">Date et heure
+      <input id="f-quand" type="datetime-local" required>
+    </label>
+    <label id="f-duree-champ" class="champ">Durée en minutes
+      <input id="f-duree" type="number" min="0" max="300" step="1" inputmode="numeric" placeholder="ex. 15">
+    </label>
+    <div id="f-kind" class="seg" role="radiogroup" aria-label="Contenu de la couche">
+      <label><input type="radio" name="kind" value="pipi" checked>Pipi</label>
+      <label><input type="radio" name="kind" value="mixte">Pipi + caca</label>
+      <label><input type="radio" name="kind" value="caca">Caca</label>
+    </div>
+    <p id="f-err" class="f-err" role="alert" hidden></p>
+    <div class="f-actions">
+      <button id="f-suppr" class="btn btn-danger" type="button">Supprimer</button>
+      <button id="f-fermer" class="btn btn-contour" type="button">Fermer</button>
+      <button class="btn btn-tetee" type="submit">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite">
+  <span id="toast-msg"></span>
+  <button id="toast-annuler" type="button" hidden>Annuler</button>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- Données ---------- */
+const CLE = 'suivibebe.v1';
+const KIND = { pipi: 'Pipi', mixte: 'Pipi + caca', caca: 'Caca' };
+const $ = (s) => document.querySelector(s);
+
+let etat = charger();
+let moisVu = debutMois(Date.now());
+let jourSel = cleJour(Date.now());
+let tickChrono = null;
+let edition = null;
+
+function charger() {
+  try {
+    const d = JSON.parse(localStorage.getItem(CLE));
+    if (d && Array.isArray(d.entries)) return { entries: d.entries.filter(valide), timer: d.timer || null };
+  } catch (e) {}
+  return { entries: [], timer: null };
+}
+function sauver() {
+  try { localStorage.setItem(CLE, JSON.stringify(etat)); }
+  catch (e) { toast("Échec de l'enregistrement : stockage du téléphone plein ou bloqué"); }
+}
+function valide(e) {
+  if (!e || typeof e.id !== 'string' || typeof e.t !== 'number' || !isFinite(e.t)) return false;
+  if (e.type === 'feed') return typeof e.dur === 'number' && e.dur >= 0;
+  if (e.type === 'diaper') return e.kind in KIND;
+  return false;
+}
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function retirer(id) { etat.entries = etat.entries.filter((e) => e.id !== id); }
+
+/* ---------- Dates et formats ---------- */
+function pad(n) { return String(n).padStart(2, '0'); }
+function cleJour(ms) { const d = new Date(ms); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function depuisCle(k) { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).getTime(); }
+function debutMois(ms) { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); }
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const fmtHeure = (ms) => new Date(ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const fmtJourLong = (ms) => cap(new Date(ms).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }));
+const plur = (n, un, plusieurs) => n + ' ' + (n > 1 ? plusieurs : un);
+
+function fmtDuree(s) {
+  s = Math.max(0, Math.round(s || 0));
+  if (s < 60) return s + ' s';
+  const m = Math.round(s / 60);
+  if (m < 60) return m + ' min';
+  return Math.floor(m / 60) + ' h ' + pad(m % 60);
+}
+function fmtEcart(ms) {
+  const m = Math.floor(ms / 60000);
+  if (m < 1) return "à l'instant";
+  if (m < 60) return 'il y a ' + m + ' min';
+  const h = Math.floor(m / 60);
+  if (h >= 48) return 'il y a ' + Math.floor(h / 24) + ' jours';
+  return 'il y a ' + h + ' h ' + pad(m % 60);
+}
+function fmtChrono(s) {
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  return (h ? h + ':' + pad(m) : pad(m)) + ':' + pad(x);
+}
+function fmtQuand(ms) {
+  const k = cleJour(ms), auj = cleJour(Date.now());
+  const hier = cleJour(depuisCle(auj) - 12 * 3600e3);
+  if (k === auj) return 'à ' + fmtHeure(ms);
+  if (k === hier) return 'hier à ' + fmtHeure(ms);
+  return 'le ' + new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' à ' + fmtHeure(ms);
+}
+function versInput(ms) {
+  const d = new Date(ms);
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function depuisInput(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v || '');
+  if (!m) return null;
+  return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime();
+}
+
+/* ---------- Calculs ---------- */
+function duJour(k) { return etat.entries.filter((e) => cleJour(e.t) === k).sort((a, b) => b.t - a.t); }
+function stats(liste) {
+  const f = liste.filter((e) => e.type === 'feed');
+  const d = liste.filter((e) => e.type === 'diaper');
+  const tot = f.reduce((s, e) => s + (e.dur || 0), 0);
+  const n = { pipi: 0, mixte: 0, caca: 0 };
+  d.forEach((e) => n[e.kind]++);
+  return { nf: f.length, tot, moy: f.length ? tot / f.length : 0, nd: d.length, n,
+           mouillees: n.pipi + n.mixte, selles: n.caca + n.mixte };
+}
+function derniereTetee() {
+  let last = null;
+  for (const e of etat.entries) if (e.type === 'feed' && (!last || e.t > last.t)) last = e;
+  return last;
+}
+
+/* ---------- Rendu : éléments communs ---------- */
+function pastilles(kind) {
+  if (kind === 'pipi') return '<span class="pastilles"><i class="p"></i></span>';
+  if (kind === 'caca') return '<span class="pastilles"><i class="c"></i></span>';
+  return '<span class="pastilles"><i class="p"></i><i class="c"></i></span>';
+}
+function ligne(e) {
+  if (e.type === 'feed') {
+    return `<li><button class="ligne" type="button" data-id="${e.id}">
+      <span class="heure">${fmtHeure(e.t)}</span><span class="marque-t" aria-hidden="true"></span>
+      <span>Tétée</span><span class="duree">${fmtDuree(e.dur)}</span></button></li>`;
+  }
+  return `<li><button class="ligne" type="button" data-id="${e.id}">
+    <span class="heure">${fmtHeure(e.t)}</span><span class="mini" aria-hidden="true">${pastilles(e.kind)}</span>
+    <span>${KIND[e.kind]}</span><span></span></button></li>`;
+}
+
+/* ---------- Rendu : Saisie ---------- */
+function renderSaisie() {
+  const maintenant = Date.now();
+  $('#date-jour').textContent = fmtJourLong(maintenant);
+  renderChrono();
+
+  const last = derniereTetee();
+  $('#derniere').innerHTML = last
+    ? `<strong>Dernière tétée ${fmtEcart(maintenant - last.t)}</strong><span>commencée ${fmtQuand(last.t)}, ${fmtDuree(last.dur)}</span>`
+    : '<span>Aucune tétée notée pour l’instant.</span>';
+
+  const liste = duJour(cleJour(maintenant));
+  const s = stats(liste);
+  $('#resume-jour').innerHTML = liste.length
+    ? `<span><i class="point t"></i><b>${plur(s.nf, 'tétée', 'tétées')}</b>${s.nf ? ', ' + fmtDuree(s.tot) + ' au total' : ''}</span>
+       <span><i class="point c"></i><b>${plur(s.nd, 'couche', 'couches')}</b></span>`
+    : '';
+  $('#liste-jour').innerHTML = liste.length
+    ? liste.map(ligne).join('')
+    : '<li class="vide-txt">Rien de noté aujourd’hui. Démarre une tétée ou touche un bouton couche.</li>';
+}
+
+function renderChrono() {
+  const on = !!etat.timer;
+  const c = $('#chrono');
+  c.classList.toggle('actif', on);
+  c.setAttribute('aria-disabled', on ? 'true' : 'false');
+  $('#chrono-etat').textContent = on ? 'Tétée en cours' : 'Démarrer la tétée';
+  $('#chrono-temps').hidden = !on;
+  $('#chrono-sous').hidden = !on;
+  $('#chrono-actions').hidden = !on;
+  $('#btn-passee').hidden = on;
+  if (on) {
+    majChrono();
+    if (!tickChrono) tickChrono = setInterval(majChrono, 1000);
+  } else if (tickChrono) {
+    clearInterval(tickChrono); tickChrono = null;
+  }
+}
+function majChrono() {
+  if (!etat.timer) return;
+  const s = Math.max(0, Math.floor((Date.now() - etat.timer.start) / 1000));
+  $('#chrono-temps').textContent = fmtChrono(s);
+  $('#chrono-sous').textContent = 'depuis ' + fmtHeure(etat.timer.start);
+}
+
+/* ---------- Rendu : Suivi ---------- */
+function renderSuivi() {
+  renderCalendrier();
+  renderDetail();
+  $('#info-sauv').textContent =
+    'Les données restent sur ce téléphone, rien n’est envoyé en ligne. ' +
+    (etat.entries.length ? plur(etat.entries.length, 'entrée enregistrée', 'entrées enregistrées') + '. ' : '') +
+    'Exporte une sauvegarde de temps en temps.';
+}
+
+function renderCalendrier() {
+  const d0 = new Date(moisVu), y = d0.getFullYear(), m = d0.getMonth();
+  $('#mois-titre').textContent = cap(d0.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }));
+  $('#mois-suiv').disabled = moisVu >= debutMois(Date.now());
+
+  const idx = new Map();
+  for (const e of etat.entries) {
+    const k = cleJour(e.t);
+    const v = idx.get(k) || { f: 0, d: 0 };
+    if (e.type === 'feed') v.f++; else v.d++;
+    idx.set(k, v);
+  }
+  const decal = (d0.getDay() + 6) % 7;
+  const nbJours = new Date(y, m + 1, 0).getDate();
+  const auj = cleJour(Date.now());
+  const finAuj = depuisCle(auj) + 86400e3;
+  let h = '';
+  for (let i = 0; i < decal; i++) h += '<span></span>';
+  for (let j = 1; j <= nbJours; j++) {
+    const ms = new Date(y, m, j).getTime();
+    const k = cleJour(ms);
+    const v = idx.get(k);
+    const futur = ms >= finAuj;
+    const lib = new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) +
+      (v ? ', ' + plur(v.f, 'tétée', 'tétées') + ', ' + plur(v.d, 'couche', 'couches') : '');
+    h += `<button class="jour${k === auj ? ' auj' : ''}${k === jourSel ? ' sel' : ''}" type="button"
+      data-k="${k}" aria-label="${lib}"${k === jourSel ? ' aria-pressed="true"' : ''}${futur ? ' disabled' : ''}>
+      <span class="num">${j}</span>${v ? `<span class="cpt">${v.f ? `<b class="t">${v.f}</b>` : ''}${v.d ? `<b class="c">${v.d}</b>` : ''}</span>` : ''}
+    </button>`;
+  }
+  $('#grille').innerHTML = h;
+}
+
+function renderDetail() {
+  const ms = depuisCle(jourSel);
+  const liste = duJour(jourSel);
+  const s = stats(liste);
+  let h = `<h2>${fmtJourLong(ms)}</h2>`;
+  if (!liste.length) {
+    h += '<p class="vide-txt">Rien de noté ce jour-là.</p>';
+  } else {
+    h += `<div class="stats">
+      <div class="stat t"><span class="n">${s.nf}</span><span class="lib">${s.nf > 1 ? 'tétées' : 'tétée'}</span>
+        <small>${s.nf ? fmtDuree(s.tot) + ' au total<br>' + fmtDuree(s.moy) + ' en moyenne' : 'aucune'}</small></div>
+      <div class="stat c"><span class="n">${s.nd}</span><span class="lib">${s.nd > 1 ? 'couches' : 'couche'}</span>
+        <small>${s.nd ? plur(s.mouillees, 'mouillée', 'mouillées') + '<br>' + s.selles + ' avec selles' : 'aucune'}</small></div>
+    </div>
+    <div class="repart">
+      <span class="mini">${pastilles('pipi')}${s.n.pipi} pipi</span>
+      <span class="mini">${pastilles('mixte')}${s.n.mixte} pipi + caca</span>
+      <span class="mini">${pastilles('caca')}${s.n.caca} caca</span>
+    </div>
+    <ul class="liste">${liste.map(ligne).join('')}</ul>`;
+  }
+  h += '<button id="btn-ajout-jour" class="btn btn-contour" type="button">Ajouter sur ce jour</button>';
+  $('#detail').innerHTML = h;
+}
+
+function renderTout() {
+  renderSaisie();
+  if (!$('#v-suivi').hidden) renderSuivi();
+}
+
+/* ---------- Toast ---------- */
+let toastMinuteur = null;
+function toast(msg, annuler) {
+  const t = $('#toast'), b = $('#toast-annuler');
+  $('#toast-msg').textContent = msg;
+  b.hidden = !annuler;
+  b.onclick = annuler ? () => { annuler(); cacher(); } : null;
+  t.classList.add('vu');
+  clearTimeout(toastMinuteur);
+  toastMinuteur = setTimeout(cacher, annuler ? 6000 : 2600);
+  function cacher() { t.classList.remove('vu'); }
+}
+
+/* ---------- Actions : chrono ---------- */
+$('#chrono').addEventListener('click', () => {
+  if (etat.timer) return;
+  etat.timer = { start: Date.now() };
+  sauver(); renderChrono();
+});
+$('#btn-fin').addEventListener('click', () => {
+  if (!etat.timer) return;
+  const start = etat.timer.start;
+  const dur = Math.max(0, Math.round((Date.now() - start) / 1000));
+  const e = { id: uid(), type: 'feed', t: start, dur };
+  etat.entries.push(e);
+  etat.timer = null;
+  sauver(); renderTout();
+  toast('Tétée enregistrée : ' + fmtDuree(dur), () => {
+    retirer(e.id); etat.timer = { start }; sauver(); renderTout();
+  });
+});
+$('#btn-abandon').addEventListener('click', () => {
+  if (!etat.timer) return;
+  const start = etat.timer.start;
+  etat.timer = null;
+  sauver(); renderTout();
+  toast('Tétée abandonnée', () => { etat.timer = { start }; sauver(); renderTout(); });
+});
+$('#btn-passee').addEventListener('click', () => ouvrirFeuille({ type: 'feed', fixe: true }));
+
+/* ---------- Actions : couches ---------- */
+document.querySelectorAll('.couche').forEach((b) => b.addEventListener('click', () => {
+  const e = { id: uid(), type: 'diaper', t: Date.now(), kind: b.dataset.kind };
+  etat.entries.push(e);
+  sauver(); renderTout();
+  b.classList.add('ok'); setTimeout(() => b.classList.remove('ok'), 700);
+  toast('Couche ' + KIND[e.kind].toLowerCase() + ' enregistrée', () => { retirer(e.id); sauver(); renderTout(); });
+}));
+
+/* ---------- Actions : listes (ouvrir une entrée) ---------- */
+document.addEventListener('click', (ev) => {
+  const l = ev.target.closest('.ligne');
+  if (l) ouvrirFeuille({ id: l.dataset.id });
+});
+
+/* ---------- Actions : calendrier ---------- */
+$('#grille').addEventListener('click', (ev) => {
+  const j = ev.target.closest('.jour');
+  if (!j || j.disabled) return;
+  jourSel = j.dataset.k;
+  renderCalendrier(); renderDetail();
+});
+$('#mois-prec').addEventListener('click', () => {
+  const d = new Date(moisVu); moisVu = new Date(d.getFullYear(), d.getMonth() - 1, 1).getTime(); renderCalendrier();
+});
+$('#mois-suiv').addEventListener('click', () => {
+  const d = new Date(moisVu); moisVu = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(); renderCalendrier();
+});
+$('#detail').addEventListener('click', (ev) => {
+  if (!ev.target.closest('#btn-ajout-jour')) return;
+  const auj = cleJour(Date.now()) === jourSel;
+  ouvrirFeuille({ t: auj ? Date.now() : depuisCle(jourSel) + 12 * 3600e3 });
+});
+
+/* ---------- Feuille ajout / modification ---------- */
+const radios = (nom) => [...document.querySelectorAll(`input[name="${nom}"]`)];
+const valeurRadio = (nom) => (radios(nom).find((r) => r.checked) || {}).value;
+function cocher(nom, v) { radios(nom).forEach((r) => { r.checked = r.value === v; }); }
+function majChampsType() {
+  const feed = valeurRadio('type') === 'feed';
+  $('#f-duree-champ').hidden = !feed;
+  $('#f-kind').hidden = feed;
+}
+radios('type').forEach((r) => r.addEventListener('change', majChampsType));
+
+function ouvrirFeuille(opt) {
+  $('#f-err').hidden = true;
+  if (opt.id) {
+    const e = etat.entries.find((x) => x.id === opt.id);
+    if (!e) return;
+    edition = { id: e.id, durOrig: e.dur, minOrig: e.type === 'feed' ? Math.round(e.dur / 60) : null };
+    cocher('type', e.type);
+    $('#f-type').hidden = true;
+    $('#f-titre').textContent = e.type === 'feed' ? 'Modifier la tétée' : 'Modifier la couche';
+    $('#f-quand').value = versInput(e.t);
+    $('#f-duree').value = e.type === 'feed' ? Math.round(e.dur / 60) : '';
+    if (e.type === 'diaper') cocher('kind', e.kind);
+    $('#f-suppr').hidden = false;
+  } else {
+    edition = { id: null };
+    cocher('type', opt.type || 'feed');
+    $('#f-type').hidden = !!opt.fixe;
+    $('#f-titre').textContent = opt.fixe ? 'Ajouter une tétée' : 'Ajouter';
+    $('#f-quand').value = versInput(opt.t || Date.now());
+    $('#f-duree').value = '';
+    cocher('kind', 'pipi');
+    $('#f-suppr').hidden = true;
+  }
+  majChampsType();
+  $('#feuille').showModal();
+}
+function erreur(msg) { const p = $('#f-err'); p.textContent = msg; p.hidden = false; }
+
+$('#form').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const t = depuisInput($('#f-quand').value);
+  if (t === null) return erreur('Indique la date et l’heure.');
+  if (t > Date.now() + 5 * 60e3) return erreur('La date et l’heure ne peuvent pas être dans le futur.');
+  const type = valeurRadio('type');
+  let donnees;
+  if (type === 'feed') {
+    const brut = $('#f-duree').value.trim().replace(',', '.');
+    const min = Number(brut);
+    if (brut === '' || !isFinite(min) || min < 0 || min > 300) return erreur('Indique la durée en minutes, entre 0 et 300.');
+    const dur = (edition.id && Math.round(min) === edition.minOrig) ? edition.durOrig : Math.round(min * 60);
+    donnees = { type: 'feed', t, dur };
+  } else {
+    donnees = { type: 'diaper', t, kind: valeurRadio('kind') };
+  }
+  if (edition.id) {
+    const e = etat.entries.find((x) => x.id === edition.id);
+    if (e) Object.assign(e, donnees);
+  } else {
+    etat.entries.push({ id: uid(), ...donnees });
+  }
+  sauver();
+  $('#feuille').close();
+  renderTout();
+  toast(edition.id ? 'Modifications enregistrées' : (type === 'feed' ? 'Tétée ajoutée' : 'Couche ajoutée'));
+});
+$('#f-fermer').addEventListener('click', () => $('#feuille').close());
+$('#feuille').addEventListener('click', (ev) => { if (ev.target === ev.currentTarget) ev.currentTarget.close(); });
+$('#f-suppr').addEventListener('click', () => {
+  const e = etat.entries.find((x) => x.id === edition.id);
+  if (!e) return;
+  const copie = { ...e };
+  retirer(e.id);
+  sauver();
+  $('#feuille').close();
+  renderTout();
+  toast('Entrée supprimée', () => { etat.entries.push(copie); sauver(); renderTout(); });
+});
+
+/* ---------- Sauvegarde ---------- */
+$('#btn-export').addEventListener('click', async () => {
+  const contenu = JSON.stringify({ app: 'suivibebe', version: 1, exporte: new Date().toISOString(), entries: etat.entries });
+  const nom = 'suivi-bebe-' + cleJour(Date.now()) + '.json';
+  const fichier = new File([contenu], nom, { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
+    try { await navigator.share({ files: [fichier], title: 'Sauvegarde suivi bébé' }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(fichier); a.download = nom;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+});
+$('#btn-import').addEventListener('click', () => $('#fichier-import').click());
+$('#fichier-import').addEventListener('change', async (ev) => {
+  const f = ev.target.files[0];
+  ev.target.value = '';
+  if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    const liste = Array.isArray(d) ? d : d.entries;
+    if (!Array.isArray(liste)) throw new Error();
+    const connus = new Set(etat.entries.map((e) => e.id));
+    const nouvelles = liste.filter((e) => valide(e) && !connus.has(e.id));
+    etat.entries.push(...nouvelles);
+    sauver(); renderTout();
+    toast(nouvelles.length ? plur(nouvelles.length, 'entrée importée', 'entrées importées') : 'Rien de nouveau dans ce fichier');
+  } catch (e) {
+    toast('Fichier illisible : choisis un export de Suivi bébé (.json)');
+  }
+});
+
+/* ---------- Onglets ---------- */
+function montrer(v) {
+  for (const n of ['saisie', 'suivi']) {
+    $('#v-' + n).hidden = n !== v;
+    $('#tab-' + n).setAttribute('aria-current', n === v ? 'page' : 'false');
+  }
+  window.scrollTo(0, 0);
+  if (v === 'suivi') renderSuivi(); else renderSaisie();
+}
+$('#tab-saisie').addEventListener('click', () => montrer('saisie'));
+$('#tab-suivi').addEventListener('click', () => montrer('suivi'));
+
+/* ---------- Démarrage ---------- */
+renderSaisie();
+setInterval(() => { if (!$('#v-saisie').hidden && !$('#feuille').open) renderSaisie(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) renderTout(); });
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+})();
+</script>
+</body>
+</html>
