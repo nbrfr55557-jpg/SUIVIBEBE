@@ -13,6 +13,29 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <title>Suivi bébé</title>
+<script>
+/* iOS calcule parfois mal la hauteur de l'écran au lancement d'une app installée
+   (barre d'onglets trop haute jusqu'au premier changement de page).
+   En mode app, on se cale donc sur la hauteur réelle de l'écran du téléphone. */
+(function () {
+  var d = document.documentElement;
+  function installee() {
+    return window.navigator.standalone === true ||
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  }
+  function maj() {
+    if (!installee()) return;
+    var paysage = window.matchMedia && window.matchMedia('(orientation: landscape)').matches;
+    var h = paysage ? window.innerHeight : Math.max(screen.height, window.innerHeight);
+    d.classList.add('app');
+    d.style.setProperty('--app-h', h + 'px');
+  }
+  maj();
+  window.addEventListener('resize', maj);
+  window.addEventListener('pageshow', maj);
+  window.addEventListener('orientationchange', function () { setTimeout(maj, 300); });
+})();
+</script>
 <style>
 :root{
   --nuit:#1b1830;
@@ -54,7 +77,7 @@ button{ font:inherit; color:inherit; cursor:pointer; touch-action:manipulation; 
 }
 /* Page Saisie calée sur la hauteur de l'écran : pas de défilement */
 #v-saisie{
-  min-height:100dvh; display:flex; flex-direction:column;
+  min-height:var(--app-h, 100dvh); display:flex; flex-direction:column;
   padding-bottom:calc(var(--barre) + 16px);
 }
 .saisie-milieu{ flex:1; display:flex; flex-direction:column; justify-content:center; padding-bottom:12px; }
@@ -65,7 +88,7 @@ h2{ font-size:17px; font-weight:700; margin:34px 0 12px; }
 /* ---------- Chrono tétée ---------- */
 .chrono{
   display:grid; place-content:center; justify-items:center; gap:4px;
-  --cercle: clamp(110px, calc(100dvh - 456px - var(--haut) - var(--barre)), 248px);
+  --cercle: clamp(110px, calc(var(--app-h, 100dvh) - 456px - var(--haut) - var(--barre)), 248px);
   width:min(62vw, var(--cercle)); aspect-ratio:1; margin:14px auto 0; padding:12px;
   border:0; border-radius:50%;
   background:var(--tetee); color:var(--sur-tetee);
@@ -240,6 +263,7 @@ dialog .cote button{ flex:1; }
   background:rgba(27,24,48,.94); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
   border-top:1px solid var(--trait);
 }
+html.app .onglets{ bottom:auto; top:calc(var(--app-h) - var(--barre)); height:var(--barre); }
 .onglet{
   display:flex; flex-direction:column; align-items:center; gap:3px; height:56px; justify-content:center; padding:4px;
   background:none; border:0; color:var(--brume); font-size:13px; font-weight:600;
