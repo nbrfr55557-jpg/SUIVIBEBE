@@ -35,7 +35,7 @@
 }
 *{ box-sizing:border-box; }
 [hidden]{ display:none !important; }
-html{ background:var(--nuit); }
+html{ background:var(--nuit); overscroll-behavior:none; }
 body{
   margin:0; min-height:100dvh; background:var(--nuit); color:var(--lait);
   -webkit-tap-highlight-color:transparent; -webkit-text-size-adjust:100%;
@@ -48,21 +48,28 @@ button{ font:inherit; color:inherit; cursor:pointer; touch-action:manipulation; 
   max-width:520px; margin:0 auto;
   padding: calc(env(safe-area-inset-top) + 12px) 18px calc(env(safe-area-inset-bottom) + 110px);
 }
+/* Page Saisie calée sur la hauteur de l'écran : pas de défilement */
+#v-saisie{
+  min-height:100dvh; display:flex; flex-direction:column;
+  padding-bottom:calc(env(safe-area-inset-bottom) + 88px);
+}
+.saisie-milieu{ flex:1; display:flex; flex-direction:column; justify-content:center; padding-bottom:12px; }
+.saisie-bas{ flex:none; }
 h1{ font-size:21px; font-weight:700; margin:0; letter-spacing:-.01em; }
 h2{ font-size:17px; font-weight:700; margin:34px 0 12px; }
 
 /* ---------- Chrono tétée ---------- */
 .chrono{
   display:grid; place-content:center; justify-items:center; gap:4px;
-  --cercle: clamp(136px, calc(100dvh - 510px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 224px);
-  width:min(62vw, var(--cercle)); aspect-ratio:1; margin:14px auto 0; padding:16px;
+  --cercle: clamp(116px, calc(100dvh - 540px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 248px);
+  width:min(62vw, var(--cercle)); aspect-ratio:1; margin:14px auto 0; padding:12px;
   border:0; border-radius:50%;
   background:var(--tetee); color:var(--sur-tetee);
   text-align:center; transition:transform .15s ease;
 }
 .chrono:active{ transform:scale(.97); }
-.chrono-etat{ font-size:21px; font-weight:700; line-height:1.2; }
-.chrono-temps{ font-size:clamp(34px, calc(var(--cercle) * .22), 50px); font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:-.02em; line-height:1; }
+.chrono-etat{ font-size:clamp(16px, calc(var(--cercle) * .095), 21px); font-weight:700; line-height:1.2; }
+.chrono-temps{ font-size:clamp(28px, calc(var(--cercle) * .22), 50px); font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:-.02em; line-height:1; }
 .chrono-sous{ font-size:clamp(13px, calc(var(--cercle) * .07), 15px); color:var(--brume); }
 .chrono.actif{
   background:var(--nuit-2); color:var(--lait); cursor:default;
@@ -294,6 +301,7 @@ dialog h2{ margin:0; font-size:19px; }
 <main id="v-saisie" class="vue">
   <h1 id="date-jour"></h1>
 
+  <div class="saisie-milieu">
   <button id="chrono" class="chrono" type="button">
     <span id="chrono-etat" class="chrono-etat">Démarrer la tétée</span>
     <span id="chrono-temps" class="chrono-temps" hidden>00:00</span>
@@ -311,7 +319,9 @@ dialog h2{ margin:0; font-size:19px; }
 
   <p id="derniere" class="derniere" aria-live="polite"></p>
   <button id="btn-passee" class="lien" type="button">Ajouter une tétée passée</button>
+  </div>
 
+  <div class="saisie-bas">
   <button id="btn-biberon" class="btn-biberon" type="button"><svg viewBox="0 0 16 26" aria-hidden="true"><ellipse cx="8" cy="3" rx="2.4" ry="2.6" fill="currentColor"/><rect x="3" y="5.2" width="10" height="3" rx="1" fill="currentColor"/><path d="M4 9.2h8V23a2.5 2.5 0 0 1-2.5 2.5h-3A2.5 2.5 0 0 1 4 23z" fill="currentColor"/></svg>Ajouter un biberon</button>
 
   <div class="couches" role="group" aria-label="Couche">
@@ -319,10 +329,7 @@ dialog h2{ margin:0; font-size:19px; }
     <button class="couche" type="button" data-kind="mixte"><span class="pastilles"><i class="p"></i><i class="c"></i></span>Pipi + caca</button>
     <button class="couche" type="button" data-kind="caca"><span class="pastilles"><i class="c"></i></span>Caca</button>
   </div>
-
-  <h2>Aujourd'hui</h2>
-  <p id="resume-jour" class="resume"></p>
-  <ul id="liste-jour" class="liste"></ul>
+  </div>
 </main>
 
 <!-- ================= SUIVI ================= -->
@@ -556,17 +563,6 @@ function renderSaisie() {
   const sein = dernierSein();
   $('#dernier-sein').hidden = !sein;
   if (sein) $('#dernier-sein').innerHTML = `Dernier sein donné : <b>${COTE[sein.side]}</b>, ${fmtQuand(sein.t)}`;
-
-  const liste = duJour(cleJour(maintenant));
-  const s = stats(liste);
-  $('#resume-jour').innerHTML = liste.length
-    ? `<span><i class="point t"></i><b>${plur(s.nf, 'tétée', 'tétées')}</b>${s.nf ? ', ' + fmtDuree(s.tot) + ' au total' : ''}</span>
-       ${s.nb ? `<span><i class="point b"></i><b>${plur(s.nb, 'biberon', 'biberons')}</b>, ${s.ml} ml</span>` : ''}
-       <span><i class="point c"></i><b>${plur(s.nd, 'couche', 'couches')}</b></span>`
-    : '';
-  $('#liste-jour').innerHTML = liste.length
-    ? liste.map(ligne).join('')
-    : '<li class="vide-txt">Rien de noté aujourd’hui. Démarre une tétée, ajoute un biberon ou touche un bouton couche.</li>';
 }
 
 function renderChrono() {
