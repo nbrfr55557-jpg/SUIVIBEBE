@@ -72,7 +72,18 @@ h2{ font-size:17px; font-weight:700; margin:34px 0 12px; }
 @keyframes souffle{
   50%{ box-shadow: inset 0 0 0 6px var(--tetee), 0 0 0 16px rgba(242,167,160,.10); }
 }
-.chrono-actions{ display:flex; justify-content:center; gap:12px; margin-top:20px; }
+.chrono-actions{ display:flex; justify-content:center; gap:12px; margin-top:16px; }
+
+/* choix du sein */
+.cote{ display:flex; justify-content:center; gap:10px; margin-top:18px; }
+.cote button{
+  flex:0 1 136px; min-height:46px; padding:10px 14px; border:0; border-radius:999px;
+  background:var(--nuit-2); box-shadow: inset 0 0 0 1.5px var(--trait);
+  color:var(--brume); font-size:16px; font-weight:700;
+}
+.cote button[aria-pressed="true"]{ background:var(--tetee); color:var(--sur-tetee); box-shadow:none; }
+dialog .cote{ margin-top:0; justify-content:stretch; }
+dialog .cote button{ flex:1; }
 
 .derniere{ text-align:center; margin:22px 0 0; }
 .derniere strong{ display:block; font-size:19px; font-weight:700; }
@@ -134,6 +145,10 @@ h2{ font-size:17px; font-weight:700; margin:34px 0 12px; }
 .ligne:active{ background:var(--nuit-2); }
 .heure{ font-variant-numeric:tabular-nums; color:var(--brume); }
 .marque-t{ width:13px; height:13px; border-radius:50%; background:var(--tetee); }
+.marque-t.lettre{
+  width:22px; height:22px; display:grid; place-items:center;
+  color:var(--sur-tetee); font-size:12px; font-weight:800; line-height:1;
+}
 .duree{ color:var(--tetee); font-weight:700; font-variant-numeric:tabular-nums; }
 .vide-txt{ color:var(--brume); font-size:15px; margin:8px 0 0; }
 
@@ -260,6 +275,10 @@ dialog h2{ margin:0; font-size:19px; }
     <span id="chrono-temps" class="chrono-temps" hidden>00:00</span>
     <span id="chrono-sous" class="chrono-sous" hidden></span>
   </button>
+  <div id="cote" class="cote" role="group" aria-label="Sein">
+    <button type="button" data-cote="G" aria-pressed="false">Sein gauche</button>
+    <button type="button" data-cote="D" aria-pressed="false">Sein droit</button>
+  </div>
   <div id="chrono-actions" class="chrono-actions" hidden>
     <button id="btn-abandon" class="btn btn-contour" type="button">Abandonner</button>
     <button id="btn-fin" class="btn btn-tetee" type="button">Terminer</button>
@@ -330,6 +349,10 @@ dialog h2{ margin:0; font-size:19px; }
     <label id="f-duree-champ" class="champ">Durée en minutes
       <input id="f-duree" type="number" min="0" max="300" step="1" inputmode="numeric" placeholder="ex. 15">
     </label>
+    <div id="f-cote" class="cote" role="group" aria-label="Sein">
+      <button type="button" data-cote="G" aria-pressed="false">Sein gauche</button>
+      <button type="button" data-cote="D" aria-pressed="false">Sein droit</button>
+    </div>
     <div id="f-kind" class="seg" role="radiogroup" aria-label="Contenu de la couche">
       <label><input type="radio" name="kind" value="pipi" checked>Pipi</label>
       <label><input type="radio" name="kind" value="mixte">Pipi + caca</label>
@@ -356,6 +379,7 @@ dialog h2{ margin:0; font-size:19px; }
 /* ---------- Données ---------- */
 const CLE = 'suivibebe.v1';
 const KIND = { pipi: 'Pipi', mixte: 'Pipi + caca', caca: 'Caca' };
+const COTE = { G: 'gauche', D: 'droit' };
 const $ = (s) => document.querySelector(s);
 
 let etat = charger();
@@ -367,9 +391,11 @@ let edition = null;
 function charger() {
   try {
     const d = JSON.parse(localStorage.getItem(CLE));
-    if (d && Array.isArray(d.entries)) return { entries: d.entries.filter(valide), timer: d.timer || null };
+    if (d && Array.isArray(d.entries)) {
+      return { entries: d.entries.filter(valide), timer: d.timer || null, cote: d.cote in COTE ? d.cote : null };
+    }
   } catch (e) {}
-  return { entries: [], timer: null };
+  return { entries: [], timer: null, cote: null };
 }
 function sauver() {
   try { localStorage.setItem(CLE, JSON.stringify(etat)); }
@@ -377,7 +403,7 @@ function sauver() {
 }
 function valide(e) {
   if (!e || typeof e.id !== 'string' || typeof e.t !== 'number' || !isFinite(e.t)) return false;
-  if (e.type === 'feed') return typeof e.dur === 'number' && e.dur >= 0;
+  if (e.type === 'feed') return typeof e.dur === 'number' && e.dur >= 0 && (e.side == null || e.side in COTE);
   if (e.type === 'diaper') return e.kind in KIND;
   return false;
 }
@@ -438,7 +464,8 @@ function stats(liste) {
   const tot = f.reduce((s, e) => s + (e.dur || 0), 0);
   const n = { pipi: 0, mixte: 0, caca: 0 };
   d.forEach((e) => n[e.kind]++);
-  return { nf: f.length, tot, moy: f.length ? tot / f.length : 0, nd: d.length, n,
+  const g = f.filter((e) => e.side === 'G').length, dr = f.filter((e) => e.side === 'D').length;
+  return { nf: f.length, tot, moy: f.length ? tot / f.length : 0, nd: d.length, n, g, dr,
            mouillees: n.pipi + n.mixte, selles: n.caca + n.mixte };
 }
 function derniereTetee() {
@@ -455,9 +482,12 @@ function pastilles(kind) {
 }
 function ligne(e) {
   if (e.type === 'feed') {
+    const marque = e.side
+      ? `<span class="marque-t lettre" aria-hidden="true">${e.side}</span>`
+      : '<span class="marque-t" aria-hidden="true"></span>';
     return `<li><button class="ligne" type="button" data-id="${e.id}">
-      <span class="heure">${fmtHeure(e.t)}</span><span class="marque-t" aria-hidden="true"></span>
-      <span>Tétée</span><span class="duree">${fmtDuree(e.dur)}</span></button></li>`;
+      <span class="heure">${fmtHeure(e.t)}</span>${marque}
+      <span>${e.side ? 'Sein ' + COTE[e.side] : 'Tétée'}</span><span class="duree">${fmtDuree(e.dur)}</span></button></li>`;
   }
   return `<li><button class="ligne" type="button" data-id="${e.id}">
     <span class="heure">${fmtHeure(e.t)}</span><span class="mini" aria-hidden="true">${pastilles(e.kind)}</span>
@@ -472,7 +502,7 @@ function renderSaisie() {
 
   const last = derniereTetee();
   $('#derniere').innerHTML = last
-    ? `<strong>Dernière tétée ${fmtEcart(maintenant - last.t)}</strong><span>commencée ${fmtQuand(last.t)}, ${fmtDuree(last.dur)}</span>`
+    ? `<strong>Dernière tétée ${fmtEcart(maintenant - last.t)}</strong><span>commencée ${fmtQuand(last.t)}, ${fmtDuree(last.dur)}${last.side ? ', sein ' + COTE[last.side] : ''}</span>`
     : '<span>Aucune tétée notée pour l’instant.</span>';
 
   const liste = duJour(cleJour(maintenant));
@@ -496,6 +526,7 @@ function renderChrono() {
   $('#chrono-sous').hidden = !on;
   $('#chrono-actions').hidden = !on;
   $('#btn-passee').hidden = on;
+  majCote('#cote', etat.cote);
   if (on) {
     majChrono();
     if (!tickChrono) tickChrono = setInterval(majChrono, 1000);
@@ -563,7 +594,7 @@ function renderDetail() {
   } else {
     h += `<div class="stats">
       <div class="stat t"><span class="n">${s.nf}</span><span class="lib">${s.nf > 1 ? 'tétées' : 'tétée'}</span>
-        <small>${s.nf ? fmtDuree(s.tot) + ' au total<br>' + fmtDuree(s.moy) + ' en moyenne' : 'aucune'}</small></div>
+        <small>${s.nf ? fmtDuree(s.tot) + ' au total<br>' + fmtDuree(s.moy) + ' en moyenne' : 'aucune'}${(s.g || s.dr) ? '<br>' + s.g + ' gauche, ' + s.dr + ' droit' : ''}</small></div>
       <div class="stat c"><span class="n">${s.nd}</span><span class="lib">${s.nd > 1 ? 'couches' : 'couche'}</span>
         <small>${s.nd ? plur(s.mouillees, 'mouillée', 'mouillées') + '<br>' + s.selles + ' avec selles' : 'aucune'}</small></div>
     </div>
@@ -592,8 +623,9 @@ function toast(msg, annuler) {
   b.onclick = annuler ? () => { annuler(); cacher(); } : null;
   t.classList.add('vu');
   clearTimeout(toastMinuteur);
-  toastMinuteur = setTimeout(cacher, annuler ? 6000 : 2600);
-  function cacher() { t.classList.remove('vu'); }
+  toastMinuteur = setTimeout(cacher, annuler ? 3000 : 1800);
+  function cacher() { clearTimeout(toastMinuteur); t.classList.remove('vu'); }
+  t.onclick = (ev) => { if (!ev.target.closest('button')) cacher(); };
 }
 
 /* ---------- Actions : chrono ---------- */
@@ -604,22 +636,41 @@ $('#chrono').addEventListener('click', () => {
 });
 $('#btn-fin').addEventListener('click', () => {
   if (!etat.timer) return;
-  const start = etat.timer.start;
+  const start = etat.timer.start, cote = etat.cote;
   const dur = Math.max(0, Math.round((Date.now() - start) / 1000));
   const e = { id: uid(), type: 'feed', t: start, dur };
+  if (cote) e.side = cote;
   etat.entries.push(e);
-  etat.timer = null;
+  etat.timer = null; etat.cote = null;
   sauver(); renderTout();
-  toast('Tétée enregistrée : ' + fmtDuree(dur), () => {
-    retirer(e.id); etat.timer = { start }; sauver(); renderTout();
+  toast('Tétée enregistrée : ' + fmtDuree(dur) + (cote ? ', sein ' + COTE[cote] : ''), () => {
+    retirer(e.id); etat.timer = { start }; etat.cote = cote; sauver(); renderTout();
   });
 });
 $('#btn-abandon').addEventListener('click', () => {
   if (!etat.timer) return;
-  const start = etat.timer.start;
-  etat.timer = null;
+  const start = etat.timer.start, cote = etat.cote;
+  etat.timer = null; etat.cote = null;
   sauver(); renderTout();
-  toast('Tétée abandonnée', () => { etat.timer = { start }; sauver(); renderTout(); });
+  toast('Tétée abandonnée', () => { etat.timer = { start }; etat.cote = cote; sauver(); renderTout(); });
+});
+
+/* ---------- Choix du sein (bouton déjà choisi = on le désélectionne) ---------- */
+function majCote(sel, val) {
+  document.querySelectorAll(sel + ' button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.cote === val ? 'true' : 'false'));
+}
+$('#cote').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button[data-cote]');
+  if (!b) return;
+  etat.cote = etat.cote === b.dataset.cote ? null : b.dataset.cote;
+  sauver(); majCote('#cote', etat.cote);
+});
+let formCote = null;
+$('#f-cote').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button[data-cote]');
+  if (!b) return;
+  formCote = formCote === b.dataset.cote ? null : b.dataset.cote;
+  majCote('#f-cote', formCote);
 });
 $('#btn-passee').addEventListener('click', () => ouvrirFeuille({ type: 'feed', fixe: true }));
 
@@ -664,6 +715,7 @@ function cocher(nom, v) { radios(nom).forEach((r) => { r.checked = r.value === v
 function majChampsType() {
   const feed = valeurRadio('type') === 'feed';
   $('#f-duree-champ').hidden = !feed;
+  $('#f-cote').hidden = !feed;
   $('#f-kind').hidden = feed;
 }
 radios('type').forEach((r) => r.addEventListener('change', majChampsType));
@@ -680,6 +732,7 @@ function ouvrirFeuille(opt) {
     $('#f-quand').value = versInput(e.t);
     $('#f-duree').value = e.type === 'feed' ? Math.round(e.dur / 60) : '';
     if (e.type === 'diaper') cocher('kind', e.kind);
+    formCote = e.type === 'feed' && e.side ? e.side : null;
     $('#f-suppr').hidden = false;
   } else {
     edition = { id: null };
@@ -689,8 +742,10 @@ function ouvrirFeuille(opt) {
     $('#f-quand').value = versInput(opt.t || Date.now());
     $('#f-duree').value = '';
     cocher('kind', 'pipi');
+    formCote = null;
     $('#f-suppr').hidden = true;
   }
+  majCote('#f-cote', formCote);
   majChampsType();
   $('#feuille').showModal();
 }
@@ -708,7 +763,7 @@ $('#form').addEventListener('submit', (ev) => {
     const min = Number(brut);
     if (brut === '' || !isFinite(min) || min < 0 || min > 300) return erreur('Indique la durée en minutes, entre 0 et 300.');
     const dur = (edition.id && Math.round(min) === edition.minOrig) ? edition.durOrig : Math.round(min * 60);
-    donnees = { type: 'feed', t, dur };
+    donnees = { type: 'feed', t, dur, side: formCote || undefined };
   } else {
     donnees = { type: 'diaper', t, kind: valeurRadio('kind') };
   }
@@ -787,6 +842,13 @@ setInterval(() => { if (!$('#v-saisie').hidden && !$('#feuille').open) renderSai
 document.addEventListener('visibilitychange', () => { if (!document.hidden) renderTout(); });
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator) {
+  // Quand une nouvelle version est installée, on recharge une fois (sauf si une saisie est ouverte).
+  const avaitVersion = !!navigator.serviceWorker.controller;
+  let recharge = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!avaitVersion || recharge || $('#feuille').open) return;
+    recharge = true; location.reload();
+  });
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
 })();

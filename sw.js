@@ -1,6 +1,6 @@
 // Suivi bébé — service worker
 // Change le numéro de version à chaque mise à jour de index.html pour forcer le rafraîchissement.
-const CACHE = 'suivibebe-v1';
+const CACHE = 'suivibebe-v2';
 const FICHIERS = [
   './',
   './index.html',
@@ -12,7 +12,9 @@ const FICHIERS = [
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(FICHIERS)).then(() => self.skipWaiting())
+    caches.open(CACHE)
+      .then((c) => c.addAll(FICHIERS.map((u) => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
   );
 });
 
