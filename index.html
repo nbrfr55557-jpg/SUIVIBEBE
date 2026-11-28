@@ -73,6 +73,8 @@ h2{ font-size:17px; font-weight:700; margin:34px 0 12px; }
 @keyframes souffle{
   50%{ box-shadow: inset 0 0 0 6px var(--tetee), 0 0 0 16px rgba(242,167,160,.10); }
 }
+.dernier-sein{ text-align:center; margin:10px 0 0; color:var(--brume); font-size:15px; }
+.dernier-sein b{ color:var(--tetee); font-weight:700; }
 .chrono-actions{ display:flex; justify-content:center; gap:12px; margin-top:16px; }
 
 /* choix du sein */
@@ -300,6 +302,7 @@ dialog h2{ margin:0; font-size:19px; }
     <button type="button" data-cote="G" aria-pressed="false">Sein gauche</button>
     <button type="button" data-cote="D" aria-pressed="false">Sein droit</button>
   </div>
+  <p id="dernier-sein" class="dernier-sein" hidden></p>
   <div id="chrono-actions" class="chrono-actions" hidden>
     <button id="btn-abandon" class="btn btn-contour" type="button">Abandonner</button>
     <button id="btn-fin" class="btn btn-tetee" type="button">Terminer</button>
@@ -500,6 +503,11 @@ function stats(liste) {
            nb: bo.length, ml, mlMoy: bo.length ? Math.round(ml / bo.length) : 0,
            mouillees: n.pipi + n.mixte, selles: n.caca + n.mixte };
 }
+function dernierSein() {
+  let last = null;
+  for (const e of etat.entries) if (e.type === 'feed' && e.side && (!last || e.t > last.t)) last = e;
+  return last;
+}
 function dernierRepas() {
   let last = null;
   for (const e of etat.entries) if ((e.type === 'feed' || e.type === 'bottle') && (!last || e.t > last.t)) last = e;
@@ -540,11 +548,15 @@ function renderSaisie() {
   const last = dernierRepas();
   let txt = '<span>Aucune tétée ni biberon noté pour l’instant.</span>';
   if (last && last.type === 'feed') {
-    txt = `<strong>Dernière tétée ${fmtEcart(maintenant - last.t)}</strong><span>commencée ${fmtQuand(last.t)}, ${fmtDuree(last.dur)}${last.side ? ', sein ' + COTE[last.side] : ''}</span>`;
+    txt = `<strong>Dernière tétée ${fmtEcart(maintenant - last.t)}</strong><span>commencée ${fmtQuand(last.t)}, ${fmtDuree(last.dur)}</span>`;
   } else if (last) {
     txt = `<strong>Dernier biberon ${fmtEcart(maintenant - last.t)}</strong><span>${fmtQuand(last.t)}, ${last.ml} ml</span>`;
   }
   $('#derniere').innerHTML = txt;
+
+  const sein = dernierSein();
+  $('#dernier-sein').hidden = !sein;
+  if (sein) $('#dernier-sein').innerHTML = `Dernier sein donné : <b>${COTE[sein.side]}</b>, ${fmtQuand(sein.t)}`;
 
   const liste = duJour(cleJour(maintenant));
   const s = stats(liste);

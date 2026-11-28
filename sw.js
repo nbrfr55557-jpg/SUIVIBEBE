@@ -1,6 +1,6 @@
 // Suivi bébé — service worker
 // Change le numéro de version à chaque mise à jour de index.html pour forcer le rafraîchissement.
-const CACHE = 'suivibebe-v4';
+const CACHE = 'suivibebe-v5';
 const FICHIERS = [
   './',
   './index.html',
